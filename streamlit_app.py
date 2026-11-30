@@ -8,10 +8,14 @@ from src.inference import predict
 
 EJEMPLO = Path(__file__).parent / "examples" / "flujos_test_demo.csv"
 
+MODELOS = {"binary": "xgb_sinttl", "multiclass": "xgb"}   # binaria: modelo principal, sin TTL (issue #24)
+
 st.set_page_config(page_title="Detección de intrusiones con ML", page_icon="🛡️", layout="wide")
 st.title("Detección de intrusiones en redes con Machine Learning")
 st.write(
-    "Subí un CSV con flujos de red (las 42 variables de UNSW-NB15) y el modelo XGBoost los clasifica. "
+        "Subí un CSV con flujos de red (las 42 variables de UNSW-NB15) y un modelo XGBoost los clasifica. "
+    "En la tarea binaria se usa el modelo sin las variables de TTL (`sttl`, `dttl`, `ct_state_ttl`), "
+    "así que la columna `sttl` de la tabla se muestra solo como referencia. "
     "Si el CSV trae las etiquetas reales (`label` o `attack_cat`), se muestra cuántos acertó."
 )
 
@@ -33,7 +37,7 @@ else:
 
 # --- Predicción -------------------------------------------------------------
 try:
-    resultado = predict(df, tarea, "xgb")
+    resultado = predict(df, tarea, MODELOS[tarea])
 except ValueError as e:           # validate_input avisa si falta alguna columna
     st.error(f"El CSV no tiene el formato esperado: {e}")
     st.stop()
