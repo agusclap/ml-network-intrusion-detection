@@ -89,7 +89,7 @@ if tarea == "binary":
     datos["efecto"] = datos["contribución"].map(lambda c: "hacia ataque" if c > 0 else "hacia normal")
     grafico = alt.Chart(datos).mark_bar().encode(
         x=alt.X("contribución:Q", title="Contribución (log-odds)"),
-        y=alt.Y("variable:N", sort=None, title=None),     # sort=None: respeta el orden de mayor a menor peso
+        y=alt.Y("variable:N", sort=list(datos["variable"]), title=None),       
         color=alt.Color("efecto:N", title=None, legend=alt.Legend(orient="bottom"),
                         scale=alt.Scale(domain=["hacia ataque", "hacia normal"], range=["#d62728", "#1f77b4"])),
         tooltip=["variable", alt.Tooltip("contribución:Q", format=".3f")],
