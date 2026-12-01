@@ -40,7 +40,7 @@ El MVP es un script de consola: recibe un CSV con flujos de red, les aplica el m
 
 ![Salida real de inference.py clasificando 20 flujos](docs/img/demo_inferencia.png)
 
-También hay una **demo interactiva con Streamlit** ([streamlit_app.py](streamlit_app.py)): subís un CSV con flujos, elegís la tarea (binaria o multiclase) y la app muestra la predicción de cada flujo, un gráfico con el conteo por clase y un botón para descargar el resultado. Si el CSV trae las etiquetas reales, además muestra cuántos flujos acertó. Trae 17 flujos de ejemplo del test (8 normales y uno de cada tipo de ataque) para probarla sin subir nada. En la tarea binaria usa el modelo principal, XGBoost sin las variables de TTL. Cómo correrla en local, con Python o con Docker, está en [Uso](#demo-interactiva).
+También hay una **demo interactiva con Streamlit** ([streamlit_app.py](streamlit_app.py)): subís un CSV con flujos, elegís la tarea (binaria o multiclase) y la app muestra la predicción de cada flujo, un gráfico con el conteo por clase y un botón para descargar el resultado. Si el CSV trae las etiquetas reales, además muestra cuántos flujos acertó. En la tarea binaria se puede elegir un flujo y ver qué variables llevaron al modelo a esa decisión (ver [Mejora individual](#mejora-individual-explicación-de-cada-predicción)). Trae 17 flujos de ejemplo del test (8 normales y uno de cada tipo de ataque) para probarla sin subir nada. En la tarea binaria usa el modelo principal, XGBoost sin las variables de TTL. Cómo correrla en local, con Python o con Docker, está en [Uso](#demo-interactiva).
 
 **🔗 Demo interactiva en línea:** https://nids-unsw-nb15.streamlit.app/ (publicada en Streamlit Community Cloud; si estuvo un tiempo sin visitas, tarda unos segundos en despertar).
 
@@ -353,6 +353,32 @@ Si se fusionan clases, el techo sube:
 
 **Decisión**, registrada en la issue #25: se mantienen las 10 clases y la binaria sigue siendo la tarea principal. La multiclase se reporta junto con su techo, y cada F1 por clase se lee contra lo máximo que permiten los datos. No se entrenó ni se evaluó nada nuevo sobre el test.
 
+### Mejora individual: explicación de cada predicción
+
+La demo explica por qué el modelo clasificó cada flujo ([issue #34](https://github.com/agusclap/ml-network-intrusion-detection/issues/34)). Al elegir un flujo, muestra las 10 variables que más movieron la predicción, hacia "ataque" o hacia "normal", y el valor que tiene cada una en ese flujo.
+
+**Cómo se calcula.** XGBoost reparte la salida de cada flujo entre las variables: le da a cada una una contribución, en la misma escala en que suma sus árboles (log-odds), con el mismo método que SHAP para árboles (`pred_contribs=True`). Hay dos detalles:
+- **Es exacta.** La suma de las contribuciones más un valor base da exactamente la salida del modelo antes de convertirla en probabilidad, `logit(prob_ataque)`. No es un segundo modelo que imita al primero: describe lo que calculó el modelo real. Un test lo verifica (`tests/test_explain.py`).
+- **Se agrupa el one-hot.** El modelo ve 185 columnas, porque `proto`, `service` y `state` se codifican con one-hot. Las contribuciones de cada grupo se suman para volver a las variables del CSV (por ejemplo, `proto_tcp` + `proto_udp` + … = `proto`). Así se explica con las 39 variables que entran al modelo sin TTL.
+
+El código está en [src/explain.py](src/explain.py). No se reentrenó nada ni se tocó el test.
+
+**Aplicada a las dos falsas alarmas del ejemplo de la demo** (dos flujos normales que el modelo marca como ataque):
+
+| Flujo | Prob. de ataque | Lo que más empuja hacia "ataque" | Lo que más empuja hacia "normal" |
+|---|---|---|---|
+| 67176 (FTP) | 0,89 | `ackdat` (+1,03), `service = ftp` (+0,58), `sbytes` (+0,52), `tcprtt` (+0,28) | `dloss` (−0,70) |
+| 74088 | 0,90 | `ct_dst_ltm = 30` (+0,89), `dload = 0` (+0,59), `sload` muy alto (+0,45) | `sbytes` (−0,67) |
+
+- **En el 67176 decide el tiempo de TCP.** `ackdat` y `tcprtt` miden tiempos de ida y vuelta, que dependen de la red y no del ataque. Es el mismo patrón que encontramos en las falsas alarmas del test en el [experimento sin TTL](#experimento-xgboost-sin-las-variables-de-ttl). La explicación lo muestra flujo por flujo, sin tener que hacer el análisis aparte.
+- **El 74088 tiene una forma que se parece a un ataque.** Hubo 30 conexiones recientes al mismo destino, se envía a una tasa muy alta y el destino no responde nada (`dload = 0`). Ese patrón es típico de una inundación o un escaneo. El error es comprensible: con las estadísticas del flujo, este tráfico normal no se distingue de un ataque.
+- **Para qué sirve.** En un NIDS, una alarma que no se puede explicar obliga a investigar desde cero. Con la explicación, quien revisa la alarma ve enseguida en qué se basó el modelo, y puede descartar las que dependen de la red, como la del 67176.
+
+**Limitaciones:**
+- Una contribución mide cuánto usó el modelo una variable para este flujo. No dice que esa variable *cause* el ataque.
+- Cuando dos variables están muy correlacionadas, como `sload` y `sbytes`, el modelo puede repartir el peso entre ellas de forma arbitraria.
+- Solo está en la tarea binaria. En la multiclase habría una contribución por clase, y quedó fuera del alcance.
+
 ### Reproducibilidad
 
 - Los datos se verifican con su MD5 antes de usarlos, la semilla es 42 en todo el proyecto y las versiones de las librerías están fijas en `pyproject.toml` y `requirements.txt`.
@@ -382,6 +408,7 @@ Si se fusionan clases, el techo sube:
 │   ├── tune.py                 # búsqueda de hiperparámetros de XGBoost con la misma CV (no toca el test)
 │   ├── evaluate.py             # evaluación única de los modelos guardados sobre el test
 │   ├── plots.py                # matrices de confusión y curvas ROC
+│   ├── explain.py              # contribución de cada variable a cada predicción (mejora individual)
 │   └── inference.py            # el MVP: clasifica un CSV de flujos con un modelo guardado
 ├── notebooks/
 │   ├── 01_eda_minimo.ipynb     # análisis exploratorio
@@ -514,7 +541,8 @@ Comprueban que `get_X_y` no deje pasar `id` ni las etiquetas a la entrada, que l
 - [x] Búsqueda de hiperparámetros de XGBoost con cross-validation (18 configuraciones). Los del MVP se mantienen: al umbral OOF ninguna los mejora (ver [Búsqueda de hiperparámetros](#búsqueda-de-hiperparámetros)).
 - [ ] Repetir la búsqueda midiendo cada configuración a su umbral OOF, o con ROC-AUC, en vez del F1 al umbral 0,5.
 - [x] Decidir qué hacer con Analysis, Backdoor y DoS en la multiclase. Se mantienen las 10 clases: el techo de Macro-F1 de los datos es 0,80, y fusionar cambia la pregunta sin mejorar la detección (ver [Tarea multiclase](#tarea-multiclase-por-qué-no-fusionamos-clases)).
-- [ ] Analizar qué variables pesan más en las predicciones.
+- [x] Explicar cada predicción en la demo con las contribuciones por variable de XGBoost (ver [Mejora individual](#mejora-individual-explicación-de-cada-predicción)).
+- [ ] Extender la explicación a la tarea multiclase.
 - [x] Tests automáticos con pytest y GitHub Actions sobre la separación de X / y, la agrupación de la CV, la elección del umbral y la validación de `inference.py`.
 - [x] Una demo interactiva con Streamlit que clasifique un CSV subido por el usuario, empaquetada con Docker.
 

@@ -1,10 +1,12 @@
 """Demo interactiva: clasifica un CSV de flujos de red con el modelo XGBoost entrenado."""
 from pathlib import Path
 
+import altair as alt
 import pandas as pd
 import streamlit as st
 
-from src.inference import predict
+from src.explain import contributions
+from src.inference import load_bundle, predict, validate_input
 
 EJEMPLO = Path(__file__).parent / "examples" / "flujos_test_demo.csv"
 
@@ -65,3 +67,38 @@ if "real" in resultado.columns:
 st.bar_chart(resultado[columna].value_counts())
 st.dataframe(resultado, width="stretch", hide_index=True)
 st.download_button("Descargar predicciones", resultado.to_csv(index=False), "predicciones.csv", "text/csv")
+
+# --- Explicación de una predicción (solo binaria) ----------------------------
+if tarea == "binary":
+    st.subheader("¿Por qué el modelo clasificó así a un flujo?")
+    pipeline = load_bundle("binary", MODELOS["binary"])["pipeline"]
+    X = validate_input(df, list(pipeline.feature_names_in_))
+    contrib, base = contributions(pipeline, X)
+
+    def describir(i):
+        nombre = f"id {resultado.at[i, 'id']}" if "id" in resultado.columns else f"fila {i}"
+        texto = f"{nombre}: {resultado.at[i, 'etiqueta']} (prob. de ataque {resultado.at[i, 'prob_ataque']:.2f})"
+        if "real" in resultado.columns:
+            texto += f", real: {resultado.at[i, 'real']}"
+        return texto
+
+    fila = st.selectbox("Elegí un flujo", resultado.index, format_func=describir)
+
+    top = contrib.loc[fila].sort_values(key=abs, ascending=False).head(10)   # las 10 que más pesan
+    datos = pd.DataFrame({"variable": top.index, "contribución": top.values})
+    datos["efecto"] = datos["contribución"].map(lambda c: "hacia ataque" if c > 0 else "hacia normal")
+    grafico = alt.Chart(datos).mark_bar().encode(
+        x=alt.X("contribución:Q", title="Contribución (log-odds)"),
+        y=alt.Y("variable:N", sort=None, title=None),     # sort=None: respeta el orden de mayor a menor peso
+        color=alt.Color("efecto:N", title=None, legend=alt.Legend(orient="bottom"),
+                        scale=alt.Scale(domain=["hacia ataque", "hacia normal"], range=["#d62728", "#1f77b4"])),
+        tooltip=["variable", alt.Tooltip("contribución:Q", format=".3f")],
+    )
+    st.altair_chart(grafico, width="stretch")
+    st.caption(
+        "Cada barra es cuánto movió esa variable la predicción de este flujo: a la derecha, hacia ataque; "
+        "a la izquierda, hacia normal. Son las contribuciones que calcula el propio XGBoost: sumadas al valor "
+        f"base ({base:.2f}) dan exactamente la salida del modelo, antes de convertirla en probabilidad."
+    )
+    st.dataframe(pd.DataFrame({"variable": top.index, "valor en el flujo": X.loc[fila, top.index].astype(str).values,
+                               "contribución": top.round(3).values}), hide_index=True)
