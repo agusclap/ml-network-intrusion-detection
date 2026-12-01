@@ -32,7 +32,8 @@
       </div>
 
       <div class="cta-row">
-        <a class="btn btn-primary" href="https://github.com/agusclap/ml-network-intrusion-detection">Ver repositorio</a>
+        <a class="btn btn-primary" href="https://nids-unsw-nb15.streamlit.app/">Probar la demo</a>
+        <a class="btn btn-secondary" href="https://github.com/agusclap/ml-network-intrusion-detection">Ver repositorio</a>
         <a class="btn btn-secondary" href="https://github.com/agusclap/ml-network-intrusion-detection#readme">Leer el README</a>
       </div>
     </div>
@@ -41,7 +42,14 @@
   <section id="demo">
     <div class="container">
       <h2>Demo</h2>
-      <p>El sistema se usa desde la consola: recibe un CSV con flujos de red y devuelve, para cada uno, la probabilidad de que sea un ataque y la etiqueta final. Esta es la salida real con los 20 flujos de ejemplo del repositorio.</p>
+      <p>La demo interactiva está publicada en línea: subís un CSV con flujos de red, elegís la tarea (normal o ataque, o el tipo de ataque) y la app muestra la predicción de cada flujo. Trae 17 flujos de ejemplo del test para probarla sin subir nada.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://nids-unsw-nb15.streamlit.app/">Abrir la demo interactiva</a>
+      </div>
+      <div class="demo-media">
+        <img src="img/demo_streamlit.png" alt="Demo interactiva clasificando los 17 flujos de ejemplo: 88 % de aciertos en la tarea binaria">
+      </div>
+      <p>El sistema también se usa desde la consola: recibe un CSV con flujos de red y devuelve, para cada uno, la probabilidad de que sea un ataque y la etiqueta final. Esta es la salida real con los 20 flujos de ejemplo del repositorio.</p>
       <div class="demo-media">
         <img src="img/demo_inferencia.png" alt="Salida del script de inferencia clasificando 20 flujos de red">
       </div>
