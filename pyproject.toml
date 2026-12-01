@@ -1,6 +1,6 @@
 [project]
 name = "nids-unsw-nb15"
-version = "1.0.0"
+version = "2.0.0"
 description = "Detección de intrusiones en redes con Machine Learning sobre UNSW-NB15: clasificación binaria y multiclase de flujos de red."
 readme = "README.md"
 license = "MIT"

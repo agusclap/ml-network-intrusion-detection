@@ -7,7 +7,7 @@
 [![Python](https://img.shields.io/badge/python-3.13-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![tests](https://github.com/agusclap/ml-network-intrusion-detection/actions/workflows/tests.yml/badge.svg)](https://github.com/agusclap/ml-network-intrusion-detection/actions/workflows/tests.yml)
-[![Status](https://img.shields.io/badge/status-MVP-orange.svg)]()
+[![Status](https://img.shields.io/badge/status-trabajo%20final%20v2.0-brightgreen.svg)]()
 
 [Demo interactiva](https://nids-unsw-nb15.streamlit.app/) · [Página del proyecto](https://agusclap.github.io/ml-network-intrusion-detection/) · [Reportar un bug](../../issues) · [Pedir una funcionalidad](../../issues)
 
@@ -36,17 +36,17 @@
 
 ## 🎬 Demo
 
-El MVP es un script de consola: recibe un CSV con flujos de red, les aplica el mismo preprocesamiento del entrenamiento y devuelve, para cada flujo, la probabilidad de que sea un ataque y la etiqueta final. Esta es la salida real del script con los 20 flujos de ejemplo del repositorio:
-
-![Salida real de inference.py clasificando 20 flujos](docs/img/demo_inferencia.png)
-
-También hay una **demo interactiva con Streamlit** ([streamlit_app.py](streamlit_app.py)): subís un CSV con flujos, elegís la tarea (binaria o multiclase) y la app muestra la predicción de cada flujo, un gráfico con el conteo por clase y un botón para descargar el resultado. Si el CSV trae las etiquetas reales, además muestra cuántos flujos acertó. En la tarea binaria se puede elegir un flujo y ver qué variables llevaron al modelo a esa decisión (ver [Mejora individual](#mejora-individual-explicación-de-cada-predicción)). Trae 17 flujos de ejemplo del test (8 normales y uno de cada tipo de ataque) para probarla sin subir nada. En la tarea binaria usa el modelo principal, XGBoost sin las variables de TTL. Cómo correrla en local, con Python o con Docker, está en [Uso](#demo-interactiva).
-
 **🔗 Demo interactiva en línea:** https://nids-unsw-nb15.streamlit.app/ (publicada en Streamlit Community Cloud; si estuvo un tiempo sin visitas, tarda unos segundos en despertar).
 
 **🔗 Página del proyecto:** https://agusclap.github.io/ml-network-intrusion-detection/ (resumen del proyecto y los resultados).
 
+La **demo interactiva con Streamlit** ([streamlit_app.py](streamlit_app.py)) funciona así: subís un CSV con flujos, elegís la tarea (binaria o multiclase) y la app muestra la predicción de cada flujo, un gráfico con el conteo por clase y un botón para descargar el resultado. Si el CSV trae las etiquetas reales, además muestra cuántos flujos acertó. En la tarea binaria se puede elegir un flujo y ver qué variables llevaron al modelo a esa decisión (ver [Mejora individual](#mejora-individual-explicación-de-cada-predicción)). Trae 17 flujos de ejemplo del test (8 normales y uno de cada tipo de ataque) para probarla sin subir nada. En la tarea binaria usa el modelo principal, XGBoost sin las variables de TTL. Cómo correrla en local, con Python o con Docker, está en [Uso](#demo-interactiva).
+
 ![Demo interactiva clasificando los 17 flujos de ejemplo](docs/img/demo_streamlit.png)
+
+El mismo modelo se usa también desde la consola, con `inference.py`: recibe un CSV con flujos de red, les aplica el mismo preprocesamiento del entrenamiento y devuelve, para cada flujo, la probabilidad de que sea un ataque y la etiqueta final. Esta es la salida real del script con los 20 flujos de ejemplo del repositorio:
+
+![Salida real de inference.py clasificando 20 flujos](docs/img/demo_inferencia.png)
 
 ---
 
@@ -58,7 +58,7 @@ El sistema recibe los datos de un **flujo de red** (una conexión entre dos equi
 
 Comparamos dos baselines sin IA (una regla simple y "siempre la clase más frecuente") y una regresión logística contra **XGBoost**. Validamos con cross-validation sobre el train, agrupando las filas repetidas, y evaluamos cada modelo **una sola vez** sobre el test oficial.
 
-**Resultado principal:** XGBoost detecta el **98,3 % de los ataques del test** con un F1 de 0,898, contra 0,733 de la regla sin IA. No cumple uno de los cuatro criterios que fijamos de antemano: su tasa de falsos positivos sube de 8 % en la validación a 25 % en el test. La causa es un tipo de tráfico normal, marcado por `sttl = 254`, que en el test es el doble de frecuente que en el train. Sacar las variables de TTL no lo resuelve, porque el modelo reconoce ese tráfico también por otras variables. Lo analizamos en [Resultados](#-resultados).
+**Resultado principal:** el modelo final, XGBoost sin las variables de TTL, detecta el **97,9 % de los ataques del test** con un F1 de 0,895, contra 0,733 de la regla sin IA. No cumple uno de los cuatro criterios que fijamos de antemano: su tasa de falsos positivos sube de 8 % en la validación a 25 % en el test. La causa es un tipo de tráfico normal, marcado por `sttl = 254`, que en el test es el doble de frecuente que en el train. Sacar las variables de TTL no lo resuelve, porque el modelo reconoce ese tráfico también por otras variables. Lo analizamos en [Resultados](#-resultados).
 
 La propuesta completa (problema, PEAS, métricas de éxito, baselines y alcance) está en el [Project Charter](docs/informes/PROJECT_CHARTER_CORREGIDO.md), también publicado como Issue #1. El plan de trabajo está en [PLAN_IMPLEMENTACION.md](docs/informes/PLAN_IMPLEMENTACION.md), el análisis detallado de los datos en [AUDITORIA_VIABILIDAD.md](docs/informes/AUDITORIA_VIABILIDAD.md) y un resumen de estudio del proyecto en [RESUMEN_PROYECTO.md](docs/informes/RESUMEN_PROYECTO.md).
 
@@ -68,7 +68,12 @@ La propuesta completa (problema, PEAS, métricas de éxito, baselines y alcance)
 - **Institución:** Universidad de la Defensa Nacional, Centro Regional Universitario Córdoba (CRUC IUA)
 - **Cohorte / año:** 2026
 - **Docente:** Ing. Hernando Alexis González
-- **Modalidad:** grupal
+- **Modalidad:** el MVP (v1.0) fue grupal; el trabajo final (v2.0) es individual, sobre el mismo repositorio.
+
+**Qué agrega el trabajo final (v2.0)** sobre el MVP:
+- **Correcciones de la cátedra:** [tests automáticos con GitHub Actions](#tests), el [experimento sin TTL](#experimento-xgboost-sin-las-variables-de-ttl), la [decisión sobre la multiclase](#tarea-multiclase-por-qué-no-fusionamos-clases) y la [demo interactiva publicada](#-demo).
+- **Experimento propio:** la [búsqueda de hiperparámetros](#búsqueda-de-hiperparámetros) con la misma cross-validation agrupada.
+- **Mejora individual sobre la parte de IA:** la [explicación de cada predicción](#mejora-individual-explicación-de-cada-predicción) en la demo.
 
 ### Construido con
 
@@ -113,6 +118,7 @@ flowchart LR
     E --> F[Modelo final con<br/>todo el train]
     F --> G[Test evaluado<br/>una sola vez]
     F --> H[inference.py<br/>clasifica un CSV]
+    F --> I[Demo Streamlit<br/>predicción + explicación]
 ```
 
 ### Análisis exploratorio
@@ -162,16 +168,18 @@ En el trabajo final, el modelo principal pasa a ser **XGBoost sin las tres varia
 
 Resultados de la tarea binaria en el **test**, con cada modelo evaluado una sola vez:
 
-| Métrica | Baseline: regla sin IA | Regresión logística | Modelo final: XGBoost |
-|---|---|---|---|
-| Recall (ataques detectados) | 0,658 | 0,964 | **0,983** |
-| Tasa de falsos positivos | **0,167** | 0,372 | 0,251 |
-| Precisión | 0,828 | 0,761 | **0,828** |
-| F1 | 0,733 | 0,850 | **0,898** |
-| ROC-AUC | 0,745 | 0,956 | **0,984** |
-| Macro-F1 (multiclase) | 0,062 (clase mayoritaria) | 0,352 | **0,524** |
+| Métrica | Baseline: regla sin IA | Regresión logística | XGBoost (MVP) | **Modelo final: XGBoost sin TTL** |
+|---|---|---|---|---|
+| Recall (ataques detectados) | 0,658 | 0,964 | **0,983** | 0,979 |
+| Tasa de falsos positivos | **0,167** | 0,372 | 0,251 | 0,255 |
+| Precisión | **0,828** | 0,761 | **0,828** | 0,825 |
+| F1 | 0,733 | 0,850 | **0,898** | 0,895 |
+| ROC-AUC | 0,745 | 0,956 | **0,984** | 0,982 |
+| Macro-F1 (multiclase) | 0,062 (clase mayoritaria) | 0,352 | **0,524** | — |
 
-![Matriz de confusión de XGBoost en el test](docs/img/binary_xgb_test_cm.png)
+El modelo final de la tarea binaria es XGBoost sin `sttl`, `dttl` ni `ct_state_ttl`. Lo elegimos en la cross-validation, antes de ver su resultado en el test ([issue #24](https://github.com/agusclap/ml-network-intrusion-detection/issues/24)): rinde lo mismo que el del MVP con tres variables menos, y no depende de la topología de la red del laboratorio. En el test, las diferencias con el del MVP están en el tercer decimal. La multiclase sigue usando XGBoost con todas las variables. El porqué está en [Experimento sin TTL](#experimento-xgboost-sin-las-variables-de-ttl).
+
+![Matriz de confusión del modelo final en el test](docs/img/binary_xgb_sinttl_test_cm.png)
 
 ### Cross-validation sobre el train
 
@@ -221,18 +229,18 @@ F1 por clase de XGBoost: Generic 0,984 · Reconnaissance 0,856 · Normal 0,759 �
 
 **Criterios de éxito fijados en el Charter antes de entrenar:**
 
-| Criterio | Resultado en el test | ¿Se cumple? |
-|---|---|---|
-| Binaria: recall de al menos 0,90 | 0,983 | Sí |
-| Binaria: tasa de falsos positivos no mayor que la de la regla sin IA (0,167) | 0,251 | **No** |
-| Binaria: mejor F1 que los dos baselines | 0,898 contra 0,733 y 0,850 | Sí |
-| Multiclase: mantener la ventaja en Macro-F1 sobre los dos baselines | 0,524 contra 0,062 y 0,352 | Sí |
+| Criterio | XGBoost (MVP) | Modelo final (sin TTL) | ¿Se cumple? |
+|---|---|---|---|
+| Binaria: recall de al menos 0,90 | 0,983 | 0,979 | Sí |
+| Binaria: tasa de falsos positivos no mayor que la de la regla sin IA (0,167) | 0,251 | 0,255 | **No** |
+| Binaria: mejor F1 que los dos baselines (0,733 y 0,850) | 0,898 | 0,895 | Sí |
+| Multiclase: mantener la ventaja en Macro-F1 sobre los dos baselines (0,062 y 0,352) | 0,524 | 0,524 (mismo modelo) | Sí |
 
 Las matrices de confusión y curvas ROC de todos los modelos, en la cross-validation y en el test, están en [reports/figures/](reports/figures/), y las métricas completas en JSON en [reports/metrics/](reports/metrics/).
 
 ### Análisis crítico: por qué aumentan los falsos positivos en el test
 
-XGBoost es el mejor modelo en las dos tareas, pero **no cumple el criterio de falsos positivos**: en la cross-validation tenía 8,0 % y en el test sube a 25,1 %. Casi todas las falsas alarmas tienen el mismo valor de `sttl` (el TTL de los paquetes del origen). Proporción de flujos con cada valor:
+XGBoost es el mejor modelo en las dos tareas, pero **no cumple el criterio de falsos positivos**: en la cross-validation tenía 8,0 % y en el test sube a 25,1 % (este análisis es del MVP; el modelo final sin TTL da 8,1 % y 25,5 %, y sus falsas alarmas tienen la misma causa). Casi todas las falsas alarmas tienen el mismo valor de `sttl` (el TTL de los paquetes del origen). Proporción de flujos con cada valor:
 
 | `sttl` | Normales en train | Ataques en train | Normales en test |
 |---|---|---|---|
@@ -417,7 +425,7 @@ El código está en [src/explain.py](src/explain.py). No se reentrenó nada ni s
 │   ├── README.md               # cómo descargar y verificar los datos
 │   ├── raw/                    # los dos CSV oficiales (no se suben)
 │   └── processed/              # vacía: el preprocesamiento va dentro del Pipeline del modelo
-├── models/                     # modelos entrenados: solo se suben los dos XGBoost (para la demo); el resto se genera con train.py
+├── models/                     # modelos entrenados: solo se suben los tres XGBoost que usa la demo; el resto se genera con train.py
 ├── reports/
 │   ├── metrics/                # métricas en JSON (*_cv.json y *_test.json)
 │   └── figures/                # matrices de confusión y curvas ROC
@@ -487,11 +495,11 @@ python -m src.tune
 python -m src.train --model xgb_tuned                 # CV y umbral de la configuración que eligió la búsqueda
 
 # Evaluación final sobre el test, con los modelos ya entrenados
-python -m src.evaluate --task binary --model xgb      # también: heuristic, lr
+python -m src.evaluate --task binary --model xgb_sinttl   # modelo final; también: heuristic, lr, xgb
 python -m src.evaluate --task multiclass --model xgb
 
 # Clasificar un CSV de flujos con el modelo guardado
-python -m src.inference --input examples/flujos_ejemplo.csv --task binary --output predicciones.csv
+python -m src.inference --input examples/flujos_ejemplo.csv --task binary --model xgb_sinttl --output predicciones.csv
 python -m src.inference --input examples/flujos_ejemplo.csv --task multiclass --output predicciones.csv
 ```
 
@@ -552,6 +560,8 @@ Comprueban que `get_X_y` no deje pasar `id` ni las etiquetas a la entrada, que l
 
 - **Maximo Agustin Rodeyro** — [GitHub](https://github.com/agusclap). Configuración, carga de datos, preprocesamiento, entrenamiento con cross-validation, evaluación, script de inferencia y documentación.
 - **Lautaro Niccolini** — [GitHub](https://github.com/Lauti00). Análisis exploratorio, baselines y métricas, matrices de confusión y curvas ROC, y prueba de reproducibilidad en otra máquina.
+
+El trabajo final (v2.0) es individual de Maximo Agustin Rodeyro. Cada corrección y mejora tiene su issue en el milestone [Entrega Final](https://github.com/agusclap/ml-network-intrusion-detection/milestones) y se integró con un pull request que la cierra.
 
 Trabajamos con la rama `main` siempre estable y una rama por tarea. En cada commit indicamos qué se hizo y cuántas horas llevó, por ejemplo `feat(data): verificación MD5 de los CSV oficiales [0.5h]`.
 

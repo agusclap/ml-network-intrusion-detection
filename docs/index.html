@@ -66,8 +66,15 @@
         Usamos el dataset público UNSW-NB15 con su división oficial en train y test. Comparamos una regla sin IA y una regresión logística contra XGBoost, validamos con cross-validation agrupando las filas repetidas y evaluamos cada modelo una sola vez sobre el test.
       </p>
       <p>
-        XGBoost detecta el 98,3 % de los ataques del test. Su tasa de falsas alarmas, en cambio, sube del 8 % en la validación al 25 % en el test: casi todas vienen de un sesgo del dataset en la variable TTL, que analizamos y documentamos en lugar de ajustar el modelo al test.
+        El modelo final, XGBoost sin las variables de TTL, detecta el 97,9 % de los ataques del test. Su tasa de falsas alarmas, en cambio, sube del 8 % en la validación al 25 % en el test. La causa es un tipo de tráfico normal que en el test es el doble de frecuente que en el train. Lo analizamos y documentamos en lugar de ajustar el modelo al test.
       </p>
+
+      <h3>Qué agrega el trabajo final</h3>
+      <ul>
+        <li><strong>Correcciones de la cátedra:</strong> tests automáticos con GitHub Actions, el experimento sin las variables de TTL, la decisión sobre la tarea multiclase y la demo interactiva publicada.</li>
+        <li><strong>Experimento propio:</strong> búsqueda de hiperparámetros con la misma cross-validation agrupada.</li>
+        <li><strong>Mejora individual sobre la parte de IA:</strong> la demo explica cada predicción, con la contribución de cada variable que calcula XGBoost.</li>
+      </ul>
 
       <h3>Construido con</h3>
       <div class="pills">
@@ -77,6 +84,9 @@
         <span class="pill">XGBoost</span>
         <span class="pill">matplotlib</span>
         <span class="pill">Jupyter</span>
+        <span class="pill">Streamlit</span>
+        <span class="pill">Docker</span>
+        <span class="pill">pytest</span>
       </div>
     </div>
   </section>
@@ -84,30 +94,30 @@
   <section id="resultados">
     <div class="container">
       <h2>Resultados</h2>
-      <p>Tarea binaria sobre el test oficial (82.332 flujos), con XGBoost y el umbral elegido en el entrenamiento. La regla sin IA detecta el 65,8 % de los ataques y tiene un F1 de 0,733.</p>
+      <p>Tarea binaria sobre el test oficial (82.332 flujos), con el modelo final (XGBoost sin TTL) y el umbral elegido en el entrenamiento. La regla sin IA detecta el 65,8 % de los ataques y tiene un F1 de 0,733.</p>
 
       <div class="stats">
         <div class="stat-card">
-          <div class="value">0,983</div>
+          <div class="value">0,979</div>
           <div class="label">Recall: ataques detectados</div>
         </div>
         <div class="stat-card">
-          <div class="value">0,898</div>
+          <div class="value">0,895</div>
           <div class="label">F1 (regla sin IA: 0,733)</div>
         </div>
         <div class="stat-card">
-          <div class="value">0,984</div>
+          <div class="value">0,982</div>
           <div class="label">ROC-AUC</div>
         </div>
       </div>
 
       <div class="demo-media">
-        <img src="img/binary_xgb_test_cm.png" alt="Matriz de confusión de XGBoost en el test">
+        <img src="img/binary_xgb_sinttl_test_cm.png" alt="Matriz de confusión del modelo final en el test">
       </div>
       <div class="demo-media">
-        <img src="img/binary_xgb_test_roc.png" alt="Curva ROC de XGBoost en el test">
+        <img src="img/binary_xgb_sinttl_test_roc.png" alt="Curva ROC del modelo final en el test">
       </div>
-      <p>En la tarea multiclase, XGBoost llega a un Macro-F1 de 0,524 en el test, contra 0,352 de la regresión logística y 0,062 de la clase mayoritaria.</p>
+      <p>En la tarea multiclase, XGBoost (con todas las variables) llega a un Macro-F1 de 0,524 en el test, contra 0,352 de la regresión logística y 0,062 de la clase mayoritaria.</p>
       <div class="demo-media">
         <img src="img/multiclass_xgb_test_cm.png" alt="Matriz de confusión multiclase de XGBoost en el test">
       </div>
