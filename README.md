@@ -9,7 +9,7 @@
 [![tests](https://github.com/agusclap/ml-network-intrusion-detection/actions/workflows/tests.yml/badge.svg)](https://github.com/agusclap/ml-network-intrusion-detection/actions/workflows/tests.yml)
 [![Status](https://img.shields.io/badge/status-MVP-orange.svg)]()
 
-[Demo en vivo](https://agusclap.github.io/ml-network-intrusion-detection/) · [Reportar un bug](../../issues) · [Pedir una funcionalidad](../../issues)
+[Demo interactiva](https://nids-unsw-nb15.streamlit.app/) · [Página del proyecto](https://agusclap.github.io/ml-network-intrusion-detection/) · [Reportar un bug](../../issues) · [Pedir una funcionalidad](../../issues)
 
 </div>
 
@@ -40,9 +40,13 @@ El MVP es un script de consola: recibe un CSV con flujos de red, les aplica el m
 
 ![Salida real de inference.py clasificando 20 flujos](docs/img/demo_inferencia.png)
 
-También hay una **demo interactiva con Streamlit** ([streamlit_app.py](streamlit_app.py)): subís un CSV con flujos, elegís la tarea (binaria o multiclase) y la app muestra la predicción de cada flujo, un gráfico con el conteo por clase y un botón para descargar el resultado. Si el CSV trae las etiquetas reales, además muestra cuántos flujos acertó. Trae 17 flujos de ejemplo del test (8 normales y uno de cada tipo de ataque) para probarla sin subir nada. Cómo correrla, con Python o con Docker, está en [Uso](#demo-interactiva).
+También hay una **demo interactiva con Streamlit** ([streamlit_app.py](streamlit_app.py)): subís un CSV con flujos, elegís la tarea (binaria o multiclase) y la app muestra la predicción de cada flujo, un gráfico con el conteo por clase y un botón para descargar el resultado. Si el CSV trae las etiquetas reales, además muestra cuántos flujos acertó. Trae 17 flujos de ejemplo del test (8 normales y uno de cada tipo de ataque) para probarla sin subir nada. En la tarea binaria usa el modelo principal, XGBoost sin las variables de TTL. Cómo correrla en local, con Python o con Docker, está en [Uso](#demo-interactiva).
 
-**🔗 Demo en vivo:** https://agusclap.github.io/ml-network-intrusion-detection/ (página con el resumen del proyecto y los resultados).
+**🔗 Demo interactiva en línea:** https://nids-unsw-nb15.streamlit.app/ (publicada en Streamlit Community Cloud; si estuvo un tiempo sin visitas, tarda unos segundos en despertar).
+
+**🔗 Página del proyecto:** https://agusclap.github.io/ml-network-intrusion-detection/ (resumen del proyecto y los resultados).
+
+![Demo interactiva clasificando los 17 flujos de ejemplo](docs/img/demo_streamlit.png)
 
 ---
 
@@ -474,7 +478,9 @@ Los notebooks se abren con Jupyter (o desde VS Code) usando el kernel del entorn
 
 ### Demo interactiva
 
-La demo usa los dos modelos XGBoost que ya están en `models/`, así que no hace falta descargar los datos ni entrenar. Se puede correr con Python o con Docker, y en los dos casos queda en http://localhost:8501.
+La forma más rápida de probarla es la versión publicada: https://nids-unsw-nb15.streamlit.app/. Streamlit Community Cloud la vuelve a desplegar sola con cada cambio en `main`.
+
+Para correrla en local no hace falta descargar los datos ni entrenar: usa los modelos que ya están en `models/` (`binary_xgb_sinttl` para la binaria y `multiclass_xgb` para la multiclase). Se puede correr con Python o con Docker, y en los dos casos queda en http://localhost:8501.
 
 ```bash
 # Con Python, con el entorno activado
